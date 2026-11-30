@@ -13,7 +13,7 @@ allowed-tools:
   - Task
 metadata:
   author: nextdata
-  version: 0.77.5
+  version: 0.77.6
 ---
 
 # nxd-run-job-loop skill
@@ -58,7 +58,7 @@ This skill is the **orchestrator** and entry point for end-to-end builds. `nxd-g
 
 ## Route the request before doing work
 
-Classify the request before provisioning, generation, or querying, and prefer the smallest path that gives an honest answer — the routing table, step order, caps, the one-DP-in-flight rule and the subagent fan-out are in [reference/scheduling.md](reference/scheduling.md). The two routes that decide the whole loop: **a source is in scope with no suitable local product** → run the loop end to end; **an existing local product but no live endpoint/token** (the typical new session, since the bearer never persists) → **reattach, don't rebuild**: `list_data_products` → `resume_data_product` → artifact. `list_data_products` is discovery only: it never supplies a static-artifact fallback and cannot show whether a run is in flight or finished. When the user returns or asks where things stand, read `inspect_run` (or `inspect_workflow`) before reporting status, never from memory ([reference/context-and-resume.md](reference/context-and-resume.md)). Treat ambiguity conservatively: when a request could mean either a one-off calculation or analysis of an unseen source, ask which should answer it, and prefer the reusable local-product path for recurring or multi-question work.
+Classify the request before provisioning, generation, or querying, and prefer the smallest path that gives an honest answer — the routing table, step order, caps, the one-DP-in-flight rule and the subagent fan-out are in [reference/scheduling.md](reference/scheduling.md). The two routes that decide the whole loop: **a source is in scope with no suitable local product** → run the loop end to end; **an existing local product but no live endpoint/token** (the typical new session, since the bearer never persists) → **reattach, don't rebuild**: `list_data_products` → `resume_data_product` → artifact. `list_data_products` is discovery only: it never supplies a static-artifact fallback and cannot show whether a run is in flight or finished. When the user returns or asks where things stand, read `inspect_run` (or `inspect_workflow`) before reporting status, never from memory ([reference/context-and-resume.md](reference/context-and-resume.md)). Treat ambiguity conservatively: when a request could mean either a one-off calculation or analysis of an unseen source, ask which should answer it, and prefer the reusable local-product path for recurring or multi-question work. **A request to retire, drop or stop using a product** routes to [workflow-v2.md § Retire a product](reference/workflow-v2.md#retire-a-product): ask whether to keep it unused or delete it before any `remove_workflow` or `reset_workflow`, touch no other product, list every leftover by its location afterward, and once it is deleted never answer its old figures from source files, exports or the authoring folder.
 
 ## Choose the execution surface
 
@@ -124,9 +124,7 @@ request already states a source's type and details, gather it all in one turn.
 (lowercase, hyphenated, e.g. `orders`, `users`) and use it consistently for the
 rest of the loop; a single-source data product needs none, so don't invent one.
 The one-product-in-flight rule above limits how many products you build at once,
-never how many sources one may have. Materialize each source faithfully before
-inference — repeat the matching bullet once per source, tagging every artifact
-with that source's label. **If the request supplied a procedure (rubric, gates,
+never how many sources one may have. Read and profile each source in place before inference — repeat the matching bullet once per source, tagging every artifact with that source's label. **Nothing is written under the closure root until the supervisor records plan approval**: no source copy, landed mapping or rule table, or decision record. Profiling output, samples and proposed tables sit beside `dp-blueprint.md` and may name the closure-relative path each file will land at; the faithful copy into the closure is part of generation. **If the request supplied a procedure (rubric, gates,
 thresholds, verdicts) with a gap that changes a result, the policy read-back in
 Step 3's skill comes FIRST** — reading a source is always allowed, but copying it
 into a closure is a materialization and waits for the user's reply. Per-kind

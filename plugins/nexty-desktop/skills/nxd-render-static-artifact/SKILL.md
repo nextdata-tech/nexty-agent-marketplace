@@ -10,7 +10,7 @@ allowed-tools:
   - Grep
 metadata:
   author: nextdata
-  version: 0.77.5
+  version: 0.77.6
 ---
 
 # nxd-render-static-artifact
