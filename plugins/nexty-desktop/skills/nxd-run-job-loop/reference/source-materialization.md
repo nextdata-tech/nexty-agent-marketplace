@@ -1,6 +1,10 @@
 # Materializing a source faithfully
 
-How each kind of in-scope source is landed at Step 1, before inference. The
+How each kind of in-scope source is landed into the closure. Step 1 reads and
+profiles the source in place; the copy itself is part of generation and happens
+only after the supervisor records plan approval. Before then nothing is written
+under the closure root (no source copy, landed mapping table or decision
+record); profiling output and proposed tables sit beside `dp-blueprint.md`. The
 default is a byte-exact copy of the supplied file. The sole exception is the
 declared projection below for personal-data columns the approved blueprint does
 not need.
@@ -23,9 +27,9 @@ in derived models downstream of the landed source; never edit the user's
 original. The privacy projection below is the only exception to exact-copy
 landing, and it preserves row order and every retained field value unchanged.
 
-Materialization is also **gated**: if the request supplied a procedure with a
-result-changing gap, copying a source into a closure waits for the user's reply
-to the `dp-blueprint.md` read-back. Reading a source is always allowed.
+Materialization is therefore **gated** on the recorded approval, and when the
+request supplied a procedure with a result-changing gap, also on the user's
+reply to the `dp-blueprint.md` read-back. Reading a source is always allowed.
 
 With 2+ sources, repeat the matching section once per source and tag every
 artifact with that source's label.

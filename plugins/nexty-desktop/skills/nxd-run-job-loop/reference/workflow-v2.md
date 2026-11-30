@@ -26,6 +26,7 @@ do not fall back to a direct CLI or local substitute.
 - [When validation fails](#when-validation-fails)
 - [Reporting failures and check outcomes](#reporting-failures-and-check-outcomes)
 - [Reset after behavior changes](#reset-after-behavior-changes)
+- [Retire a product](#retire-a-product)
 
 ## Gate on the connected capability
 
@@ -2026,3 +2027,31 @@ at the graph-root requirement:
 Record the reset and any external effects honestly. Reset invalidates durable
 workflow eligibility and requests cancellation where needed; it does not undo
 disclosure, spending, provider calls, or another irreversible external effect.
+
+## Retire a product
+
+When the user says a product is no longer used, retire only that product.
+
+1. **Ask before removing.** There is no deprecate tool, so the choice is
+   between keeping the product and its data and just stopping use, or deleting
+   it. Ask which one, in plain words, and say that deletion cannot be undone.
+   Call `remove_workflow` only after a reply that chooses deletion of that
+   named product. A reset is not a retirement. Never remove, reset, prepare or
+   advance any other product, and check afterward that the kept products still
+   answer.
+2. **List what is left.** `remove_workflow` clears the product's records,
+   releases, the runs it knows about and its built data. It does not touch
+   export bundles, run folders it has no record of, or the original authoring
+   folder, and the supervisor may keep its own captured copy of the build.
+   After the removal, look for anything still named after the product or
+   holding its data. Then tell the user, item by item, what was deleted and
+   what is left: the built data, the supervisor records, every export, run
+   folder and authoring folder. Give each leftover's location. Delete a
+   leftover yourself only when the user's answer covers it and you have a tool
+   that can. Otherwise say it is still there, where it is, and that they can
+   delete it. Never say nothing is left while any of it remains.
+3. **Deleted means gone.** Once the product is deleted, never resume, describe
+   or query it. Never answer what it used to say by reading its source files,
+   an export or the authoring folder; that rebuilds the deleted answer outside
+   the product. Say the data was deleted, and offer a new build only if the
+   user wants the figures back.

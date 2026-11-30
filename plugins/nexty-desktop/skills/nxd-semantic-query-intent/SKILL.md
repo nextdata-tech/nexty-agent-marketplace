@@ -6,7 +6,7 @@ allowed-tools:
   - AskUserQuestion
 metadata:
   author: nextdata
-  version: 0.77.5
+  version: 0.77.6
 ---
 
 # Semantic query intent validation

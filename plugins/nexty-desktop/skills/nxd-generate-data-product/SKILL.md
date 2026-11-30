@@ -14,7 +14,7 @@ allowed-tools:
   - Task
 metadata:
   author: nextdata
-  version: 0.77.5
+  version: 0.77.6
 ---
 
 # nxd-generate-data-product skill
