@@ -12,7 +12,7 @@ allowed-tools:
   - AskUserQuestion
 metadata:
   author: nextdata
-  version: 0.77.6
+  version: 0.78.0
 ---
 
 # nxd-build-semantic-data-product skill
@@ -36,7 +36,7 @@ compiler, dialect, and tool factory ship in the `nxd.data_product` wheel as
 | `describe_model` | Human-oriented detail for one model: metrics (+ compatible dimensions), dimensions (+ PII flags), joins, model `agent_instructions` |
 | `run_semantic_query` | Compile a concept selection to governed SQL, run it, return rows |
 
-See `reference/overview.md` for the design and how annotations flow to the tools.
+See `reference/overview.md` for the design and how annotations flow to the tools. On the mesh gateway, clients reach these as `proxy__list_models` / `proxy__describe_model` / `proxy__run_semantic_query` with the data product's name as `dataProduct`.
 
 > **This skill teaches the `.semantic_tools()` pattern.**
 

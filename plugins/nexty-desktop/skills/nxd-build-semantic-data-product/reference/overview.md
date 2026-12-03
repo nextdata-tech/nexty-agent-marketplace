@@ -102,6 +102,12 @@ produce-verification.
 | `describe_model` | Explain metrics, compatible dimensions, PII flags, and joins. |
 | `run_semantic_query` | Compile concept selections to governed SQL and return rows. |
 
+These are the data product's own tool names. A client on the mesh MCP gateway reaches them
+through the gateway's shared `proxy__list_models`, `proxy__describe_model` and
+`proxy__run_semantic_query`, passing the data product's full name as `dataProduct`
+(and `port` only when it has several semantic ports); the responses are the ones below.
+The gateway may also list per-product hashed copies (`<function>__<hash>`) or hide them.
+
 `describe_model` keeps metrics associated with the model where each metric is
 declared. Metrics from different home models can be combined when their join path
 is resolvable and safe to collapse: the compiler pre-aggregates each metric at its

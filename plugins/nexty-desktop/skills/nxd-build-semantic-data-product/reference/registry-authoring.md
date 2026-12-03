@@ -436,7 +436,7 @@ second, unregistered model whose instructions never reach `describe_model`.
   definitions, preferred fields, caveats.
 - A data product holds at most 25 verified queries. `selection` is a
   `run_semantic_query` request (`measures`, `dimensions`, `filters`, `order_by`,
-  `limit`); use absolute periods ("2025", not "last year") so the answer does not
+  `limit`; a client sends it to `proxy__run_semantic_query` with `dataProduct` added); use absolute periods ("2025", not "last year") so the answer does not
   drift. `verified_by` names who checked it.
 - The build fails when a verified query does not compile, or selects a private
   field or a PII grouping.
