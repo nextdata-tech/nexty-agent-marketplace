@@ -10,7 +10,7 @@ allowed-tools:
   - Grep
 metadata:
   author: nextdata
-  version: 0.78.0
+  version: 0.80.1
 ---
 
 # nxd-render-static-artifact
@@ -184,6 +184,24 @@ After a same-workflow rebuild, discard cached resource URIs and the prior
 current-file assumption. The old file is historical; render the new sequence
 before describing or querying the rebuilt product.
 
+## Show the product inline
+
+When the user asks to *see* a published product, after the artifact has landed,
+call the `nxd-desktop` tool `show_data_product` with the workflow id. If the
+server does not offer it (an older supervisor), skip this step; the artifact
+file is the deliverable. The tool reads only the same sealed release documents
+plus the supervisor's own run and serve state; it never starts, resumes or
+serves anything, mints credentials or queries rows. Hosts that support MCP Apps
+may render an inline card; the model cannot see it. Describe the card only
+through the tool's text result, alongside the usual artifact status, path and
+publish sequence, and **never claim the card rendered**: say it was requested
+and that a host without MCP App support shows the text alone. The release
+records declared promises but no verdicts and no access policy, so do not
+describe a promise as passing. A `workflow_not_found` refusal means nothing is
+published under that id: call `list_data_products` only to resolve the workflow
+id, never to supply artifact content. The inline card never replaces the
+artifact file.
+
 ## Reference artifacts
 
 Use [reference/contract.md](reference/contract.md) for the exact validation
@@ -208,3 +226,4 @@ is the component reference. Do not use either as a source of live data.
 - [ ] Provenance contains only its allowlist; Diagnostics contains only allowed fields
 - [ ] All resource and semantic validation passed as one exact release bundle
 - [ ] Handoff separately states artifact status, path, and publish sequence
+- [ ] Inline card (if requested) reported via its text result only; never claimed as rendered
