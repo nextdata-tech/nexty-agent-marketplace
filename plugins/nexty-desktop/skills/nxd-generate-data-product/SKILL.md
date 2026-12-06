@@ -1,6 +1,6 @@
 ---
 name: nxd-generate-data-product
-description: CONSTRUCTION SPECIALIST, not an entry point. Generates the COMPLETE runnable Python-only data-product closure for lean-desktop Nextdata OS from an ALREADY-SETTLED plan (intent, inferred model, connector config): spec.py + models.py + infra-profile.yaml + transform/main.py + requirements + the connector wiring (local file, live database, or REST API), ready to boot into a queryable DuckDB result. Supervisor compiles spec.py into the kernel definition YAML, so never hand-write deployment-spec / manifest / models YAML. Use when the plan is settled and the closure needs constructing. End-to-end requests to build a data product from a source start in nxd-run-job-loop, which gathers intent, source, questions and any supplied procedure and runs the policy read-back FIRST; arriving here directly means that handoff is absent, so return there first. Pairs with nxd-build-semantic-data-product, which INFERS the model this skill PLACES. Not for k8s — use nxd-build-data-product.
+description: 'CONSTRUCTION SPECIALIST, not an entry point. Generates the COMPLETE runnable Python-only data-product closure for lean-desktop Nextdata OS from an ALREADY-SETTLED plan (intent, inferred model, connector config): spec.py + models.py + infra-profile.yaml + transform/main.py + requirements + the connector wiring (local file, live database, or REST API), ready to boot into a queryable DuckDB result. Supervisor compiles spec.py into the kernel definition YAML, so never hand-write deployment-spec / manifest / models YAML. Use when the plan is settled and the closure needs constructing. End-to-end requests to build a data product from a source start in nxd-run-job-loop, which gathers intent, source, questions and any supplied procedure and runs the policy read-back FIRST; arriving here directly means that handoff is absent, so return there first. Pairs with nxd-build-semantic-data-product, which INFERS the model this skill PLACES. Not for k8s — use nxd-build-data-product.'
 allowed-tools:
   - Bash
   - Read
@@ -14,7 +14,7 @@ allowed-tools:
   - Task
 metadata:
   author: nextdata
-  version: 0.78.0
+  version: 0.80.2
 ---
 
 # nxd-generate-data-product skill
