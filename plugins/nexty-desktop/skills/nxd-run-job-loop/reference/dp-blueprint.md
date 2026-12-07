@@ -6,6 +6,7 @@
 - [Frontmatter](#frontmatter)
 - [Sections](#sections)
 - [Conventions every plan states](#conventions-every-plan-states)
+- [Shapes the plan card lays out](#shapes-the-plan-card-lays-out)
 - [Where an Input expectation can actually run](#where-an-input-expectation-can-actually-run)
 - [Procedures are landed, not described](#procedures-are-landed-not-described)
 - [AI steps](#ai-steps)
@@ -28,11 +29,17 @@ by the compiler.
   the user reviews and edits that prose rather than completing an empty schema.
 - The only fixed syntax is the frontmatter and the ordered `##` headings below.
   Prose, lists, tables, examples, and code blocks are allowed inside sections.
+  Each section has a recommended shape that the Claude Desktop plan card lays
+  out ([Shapes the plan card lays out](#shapes-the-plan-card-lays-out)); the
+  shapes are advice for the writer, and the parser never requires them.
 - The authoring parser records headings, section text, and source spans. It does
   not interpret business meaning and it does not reject natural-language
   colons or list-shaped prose as pseudo-YAML.
 - An external AI extraction step produces a typed proposal for deterministic
   validation. That proposal is an internal artifact, not a user-facing file.
+- The document and its proposal use one language, the user's. The proposal
+  restates the document rather than translating it, per
+  [workflow-v2.md § Prepare the prose blueprint](workflow-v2.md#prepare-the-prose-blueprint).
 - Missing information becomes an **Open Question**. The AI must not invent a
   behavior merely to satisfy a typed field.
 - `status: approved` means the user approved the natural-language
@@ -126,8 +133,9 @@ plan:
 1. **Sweep the transform you wrote.** Read it top to bottom and list every
    choice the source does not settle: each normalisation, coercion, rounding,
    truncation, default, fallback, tie-break and exclusion, beyond the list above.
-2. **Record each one as a Decision** marked as authored by you, not by the user,
-   so it lands as a row in the decisions table. Plan prose alone does not count:
+2. **Record each one as a Decision** marked as authored by you, not by the user
+   (wording under "Who decided it" below), so it lands as a row in the
+   decisions table. Plan prose alone does not count:
    review grades a convention as disclosed only when it is a landed row.
 3. **When a review names a convention you missed,** sweep the whole transform
    again and record every missed one in the same revision, not only the one
@@ -142,10 +150,67 @@ plan:
    - **What is fetched:** say "received, then dropped before anything is stored"
      unless the request itself asks the source for fewer fields.
    - **Who decided it:** mark each Decision as the user's only when the user said
-     it in their own words, and as yours (adopted by approval) otherwise.
+     it in their own words, and as yours otherwise, with wording that is true
+     before the user approves anything, for example (in the user's language)
+     "Proposed by the agent; part of the plan you approve." Never write that a Decision was adopted,
+     accepted or approved: the user reads this text before approving, and the
+     approved blueprint is snapshotted byte for byte, so the prose cannot be
+     updated afterwards. Whether a Decision is approved is shown by the plan's
+     status and the Decision's locked state, never by its prose.
    - **What a promise checks:** word each promise exactly as its check behaves,
      for example "at least one current row has an amount", not "every amount is
-     present".
+     present". Write that wording under `#### Promises` beneath the Output it
+     covers (and an Input's checks under `#### Expectations` beneath that
+     Input), not in the Output's or Input's description: only those parts are
+     shown in the plan card's Expectations | Promises panel, and a check left in
+     the description reads as an ordinary sentence. Only put a check there when
+     it can run: every entry under those headings compiles to an executable
+     contract ([§ Where an Input expectation can actually run](#where-an-input-expectation-can-actually-run)),
+     and a guarantee kept as prose with no executable contract stays in the
+     description.
+
+### Shapes the plan card lays out
+
+Claude Desktop shows the plan as a card laid out like a data product page:
+models beside their columns, inputs beside outputs, expectations beside
+promises, and terms and decisions as tables. The card never parses prose. It
+reads only the markers below, and shows anything else as plain formatted text.
+So write every section in its shape below. These are recommendations, not
+validation rules: a section written as free prose still parses, validates and
+approves, it just renders as a block of text.
+
+| Section | Write it as | The card shows |
+|---|---|---|
+| Intent | a short paragraph | the card's header text |
+| Questions | one list item, or one `###` entry, per question | one row per question |
+| Scope | prose or a list | its text |
+| Terms | one `###` entry per term, its definition below | a Term / definition table |
+| Inputs | one `###` entry per input; its checks under `#### Expectations` when they can run at that phase | inputs beside outputs, and each input's expectations under its name |
+| Models | one `###` entry per model; its columns as a list where **every** item reads `` `column`: description `` | the model list beside the selected model's Name / Description table |
+| Transform | a numbered list of steps, or one `###` entry per step | numbered steps |
+| Outputs | one `###` entry per output; its checks under `#### Promises` when the runtime can verify them | outputs beside inputs, and each output's promises under its name |
+| Decisions | one `###` entry per decision | a Decision / detail table |
+| Open Questions | one `###` entry per question; leave the section empty when there are none | a table, or "None." |
+
+Two details turn a table back into text without any warning:
+
+- **One prose item in a column list.** The column table appears only when
+  every item of the list has the `` `column`: description `` form (an em dash
+  in place of the colon also works). A single item written as a sentence keeps
+  the whole list as a plain list, so put remarks about the model in the
+  paragraph above the list, not in it.
+- **A Markdown table of columns.** A table stays Markdown. Write model columns
+  as the list above, including the `nxd_decisions` ledger's columns.
+
+Unlike the other shapes, `#### Expectations` and `#### Promises` change what is
+built, not only how the card looks: each entry compiles to a contract. Use them
+for checks that can execute, and keep an unexecutable guarantee as prose.
+
+Other `####` parts under an Input or Output (for example `#### Fields`) stay
+with that entry as text; only `#### Expectations` and `#### Promises` move to
+the side-by-side panel. Every `###` heading you add follows the ASCII-key rule
+in [workflow-v2.md § Prepare the prose blueprint](workflow-v2.md#prepare-the-prose-blueprint)
+when its text is not in Latin script.
 
 ### Where an Input expectation can actually run
 
@@ -357,7 +422,8 @@ reach approval once. Before asking, check the plan against what the build will
 require, not only against what the user said:
 
 - **The decisions ledger.** When the plan records rulings (yours or the
-  user's), its Models section names `nxd_decisions` with all of its columns:
+  user's), its Models section names `nxd_decisions` with all of its columns,
+  as a `` `column`: description `` list:
   `decision_id`, `status` (`confirmed`, `proposed`, `blocked`), `provenance`
   (`user_confirmed`, `agent_authored`, `source_derived`, `deferred`), `ruling`,
   `applies_to` and `detail`. The self-check refuses a ledger missing `status`
@@ -441,6 +507,11 @@ The form layer should:
 
 ## Worked example
 
+Every section below uses the shape the plan card lays out: questions as a
+list, one `###` entry per term, input, model, output, decision and open
+question, model columns as `` `column`: description `` lists, numbered
+Transform steps, and checks under `#### Expectations` and `#### Promises`.
+
 ```markdown
 ---
 dp_spec_version: 3
@@ -455,7 +526,7 @@ Provide an auditable monthly revenue relation for finance review.
 
 ## Questions
 
-What was monthly revenue for each customer and month?
+- What was monthly revenue for each customer and month?
 
 ## Scope
 
@@ -469,15 +540,28 @@ decided.
 A person or organization responsible for an order. Also known as an account
 holder.
 
+### Revenue
+
+The sum of `amount` over a customer's paid orders in a month, in EUR, rounded
+to 2 decimals.
+
 ## Inputs
 
 ### Orders
 
-Load completed orders from the monthly export.
+Load completed orders from the monthly CSV export (a CSV file source, so its
+expectations can run before the transform). The CSV source reads every column;
+only the ones below are kept.
+
+- `order_id`: unique order identifier.
+- `customer_id`: the customer responsible for the order.
+- `order_date`: date the order was placed, without a time of day.
+- `amount`: amount charged, in EUR.
+- `status`: one of `paid`, `pending` or `refunded`.
 
 #### Expectations
 
-Rows have an order identifier. Amounts are expressed in EUR.
+Every row has an order identifier. Every amount is a number.
 
 ## Models
 
@@ -485,10 +569,28 @@ Rows have an order identifier. Amounts are expressed in EUR.
 
 Revenue grouped by customer and month.
 
+- `customer_id`: the customer responsible for the orders.
+- `month`: calendar month of `order_date`, written `YYYY-MM`.
+- `revenue`: the customer's paid `amount` in that month, rounded to 2 decimals.
+
+### Decisions ledger (nxd_decisions)
+
+One row per ruling this plan records.
+
+- `decision_id`: stable identifier of the ruling.
+- `status`: `confirmed`, `proposed` or `blocked`.
+- `provenance`: `user_confirmed`, `agent_authored`, `source_derived` or `deferred`.
+- `ruling`: what was decided.
+- `applies_to`: the model or column the ruling governs.
+- `detail`: the reasoning or source behind it.
+
 ## Transform
 
-Group accepted orders by customer and month and sum their amounts. Apply the
-refund decision here when its timing rule is answered.
+1. **Filter** to orders whose status is exactly `paid`.
+2. **Derive** each order's month from `order_date`.
+3. **Aggregate** `amount` by customer and month, and round to 2 decimals.
+
+Apply the refund decision here when its timing rule is answered.
 
 ## Outputs
 
@@ -498,15 +600,18 @@ The user-visible monthly revenue relation.
 
 #### Promises
 
-Refunds are excluded and accepted rows reconcile to the result.
+Each customer and month appears once, and no row has a negative revenue.
 
 ## Decisions
 
 ### Refund treatment
 
-Exclude refunds until a timing rule is supplied.
+Exclude refunds until a timing rule is supplied. Proposed by the agent; part of
+the plan you approve.
 
 ## Open Questions
+
+### Refund timing
 
 When should refunds be applied? This blocks approval of the output.
 ```

@@ -16,6 +16,7 @@ do not fall back to a direct CLI or local substitute.
   - [Classify admission failures before recovery](#classify-admission-failures-before-recovery)
   - [Recovering a rejected proposal](#recovering-a-rejected-proposal)
 - [Relay consent and capture](#relay-consent-and-capture)
+  - [The blueprint card](#the-blueprint-card)
 - [Run and report the review](#run-and-report-the-review)
 - [Follow returned actions through admission](#follow-returned-actions-through-admission)
   - [Final check before validation](#final-check-before-validation)
@@ -65,6 +66,41 @@ the blueprint before consent, then call `prepare_workflow` with the inline
 closure. Write `dp-blueprint.proposal.json` before every `prepare_workflow`
 call, retries included, so the file always equals the proposal that call
 received, even when the call is rejected.
+
+**One language for both files: the user's.** Write `dp-blueprint.md` and
+`dp-blueprint.proposal.json` in the language the user writes in, and keep both in
+that one language. Write the blueprint first. Every text value in the proposal
+(intent, scope, questions, term definitions, guarantees and rules, Decision
+rulings, Open Questions and `echo.text`) restates the blueprint's own wording in
+the blueprint's language. It is never a new translation, and never a paraphrase
+in another language. Copy these exactly and never translate them: the `##`
+section headings and frontmatter keys, as the format defines them; parser paths
+and typed enum values such as statuses and operations; Model and Output names,
+as the blueprint spells them; the literal `P3`/`default` disclosure; and the
+blueprint card's Approve and Edit templates. Example wording elsewhere in these
+references, such as "Proposed by the agent; part of the plan you approve.", is
+written in the user's language too.
+
+The parser builds each `###` subsection's id from the ASCII letters and digits
+in its heading. A heading with none, such as one in Japanese, Russian or Arabic,
+gets the fallback id `section`. Two such headings in one section are a duplicate
+and fail to parse, as do two headings whose ASCII parts match (`### GMVの定義` and
+`### GMVの集計期間` both give `gmv`). So whenever a `###` heading's ASCII letters
+and digits alone do not give an id that is distinct within its section, end it
+with a short ASCII key in parentheses: `### 返金の扱い (refund-treatment)` parses
+to `refund_treatment`. The key is appended to whatever ASCII the heading already
+has, so `### GMVの定義 (gmv-definition)` parses to `gmv_gmv_definition`. Always
+take the id from the parser, never from the key alone. A heading with accented
+Latin letters already parses (`### Política de reembolsos` gives
+`pol_tica_de_reembolsos`), so leave it as written. The heading stays in the
+user's language, and the key is part of it: copy it exactly. This applies to
+every section with `###` subsections, Terms, Inputs, Models, Outputs and
+Decisions included.
+
+Keep every Decision traceable: take each `proposal.decisions[*].id` from the
+parser's id for that Decision's `###` heading, linked through `anchors` when only
+the separators differ (see the anchors rule below). Never give a Decision a new
+name or a name in another language.
 
 Before the first draft, write the conventions the transform will apply as
 explicit defaults, per [dp-blueprint.md § Conventions every plan states](dp-blueprint.md#conventions-every-plan-states).
@@ -865,6 +901,44 @@ The supervisor generates and verifies the reserved v3 metadata
 of those files, hashes, or locks are rejected. The agent may run available
 self-check or lock tools as optional evidence, but those checks do not replace
 capture or strict admission.
+
+### The blueprint card
+
+After `prepare_workflow` succeeds, hosts that support MCP Apps may show the
+prepared plan as an inline card with Approve and Edit buttons. You cannot see
+whether it rendered: never say it did or did not, and never try to call tools on
+it. Present the complete prepared echo-back in text exactly as without a card;
+the card does not replace any item it must carry. End with one question:
+"Approve this plan, or change something?" Mention that they can answer in words
+or, if their app shows a plan card, with its buttons. Then stop and wait.
+
+The buttons post a chat message in the user's name. Neither is consent until you
+relay it.
+
+- **Approve message:** `I approve the complete prepared plan for “<title>” (workflow <workflow>, plan <plan_ref>).`
+  It is approval of the complete prepared plan only when `<workflow>` is the
+  current workflow and `<plan_ref>` equals the first 12 hex characters after
+  `sha256:` of the pending `session_decision` `subject_sha256`. When both match,
+  relay the message verbatim as the `quote`, exactly as for any other complete
+  plan approval.
+  - When either differs, the card is from an earlier prepare. Say in one plain
+    sentence that those buttons belong to an older version of the plan, without
+    quoting workflow ids or plan references, present the current plan, and ask
+    the same question again. Do not relay it.
+  - When no `session_decision` is pending (consent was already recorded, or the
+    plan was reset), do not relay it and do not prepare again. Say the plan is
+    already approved, or that there is no plan waiting for approval, and carry
+    on from the current `next_actions`.
+- **Edit message:** `I want to change the plan for “<title>” (workflow <workflow>, plan <plan_ref>) before approving it. Ask me what to change.`
+  It is a request to amend, not an approval. Ask one question, in plain words
+  and without repeating workflow ids or plan references: what they want to
+  change. Then amend as in [SKILL.md Step 3](../SKILL.md#step-3--enroll-approve-then-generate-the-runnable-closure)
+  (an approval that carries a change; post-prepare edits need `reset_workflow`,
+  a fresh prepare and fresh consent).
+
+The card gives no exception to the rules above: a bare "yes" is still not
+approval, a message that approves and also changes something is not approval,
+and approval of an access check or draft is not plan approval.
 
 ## Run and report the review
 

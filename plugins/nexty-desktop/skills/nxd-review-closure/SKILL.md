@@ -7,7 +7,7 @@ allowed-tools:
   - Grep
 metadata:
   author: nextdata
-  version: 0.78.0
+  version: 0.80.2
 ---
 
 # Review a generated closure — adversarially
