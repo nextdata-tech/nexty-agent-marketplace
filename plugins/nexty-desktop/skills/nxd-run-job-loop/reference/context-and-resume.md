@@ -142,8 +142,8 @@ cross-session catalog and a fast reattach; use them:
    verbatim). It reuses the durable published artifact and returns a fresh
    `semantic_endpoint` plus a session `bearer_token` — the same shape workflow
    admission returns — in seconds, with **no** regeneration. Then
-   render the pinned release with `nxd-render-static-artifact` before describing or
-   querying it. Every ruling encoded when the product was built is preserved.
+   show the release as Step 4a says (the inline card where `inline_cards.client_supported`
+   is `true` and `show_data_product` is offered, otherwise the static page from `nxd-render-static-artifact`) before querying it. Every ruling encoded when the product was built is preserved.
 3. **Describe, then answer.** Call `mcp__nxd-desktop__describe_models` with the
    returned endpoint/token before mapping any question — the authoritative
    measure and dimension names live there, not in the `list_data_products` table
@@ -155,8 +155,9 @@ asks whether a run finished or where things stand, call
 `mcp__nxd-desktop__inspect_run` (or `inspect_workflow`) for the relevant
 workflow/run first. It reports lifecycle (`in_progress` / `terminal` /
 `unknown`) and lists runs still in flight. `list_data_products` is discovery
-only: it cannot show whether a run is in flight or finished. Never report a
-run's state from conversation memory.
+only for builds: its `run_state` reports background runs started with
+`run_data_product` ([running-products.md](running-products.md)), never a build
+in flight. Never report a run's state from conversation memory.
 
 Resuming the **same** workflow again is idempotent — it returns the same live
 endpoint. Resuming or building a **different** workflow replaces the current

@@ -206,7 +206,10 @@ refuses to union on your behalf.
 
 ## Static artifact lifecycle
 
-After build or resume, `nxd-render-static-artifact` reads `current`, then the exact
+This applies on the static-page branch of Step 4a. Where
+`inline_cards.client_supported` is `true` and `show_data_product` is offered, no
+page is written unless the user asks for one, and the lifecycle below runs only
+then. After build or resume, `nxd-render-static-artifact` reads `current`, then the exact
 release `verified.json` and `outputs`, validates one matching release bundle,
 and writes a self-contained HTML file before `describe_models` or any query.
 It fails whole on a missing or mismatched read.
