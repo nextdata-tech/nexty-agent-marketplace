@@ -300,9 +300,12 @@ product surface gains a first-class supported aggregation.
     returns), not a bare function.
   - **`.output(output_spec)`** — takes a `DataProductOutputSpec` (what
     `data_product_output()` returns).
-  - **No `.semantic_tools(...)`** on desktop — it exists on `DataProductSpec`
-    but wires a k8s RPC port; see the Invariants section elsewhere in this
-    skill for why it's wrong here.
+  - **No `.semantic_tools(...)`** on desktop, except as
+    `.semantic_tools("duckdb", backend="duckdb")` when the data product
+    declares `.agent_instructions(...)` or `.verified_query(...)`: it wires an
+    RPC port the desktop never runs, but that port's config carries the
+    data-product guidance the semantic child serves. See the Invariants section
+    elsewhere in this skill.
 - **`script(path) -> UserCodeSpec`** — one file, the transform entrypoint.
   - **`.compute(url, alias=None)`** — binds the compute service (`url` is the
     infra-profile service reference, e.g.
