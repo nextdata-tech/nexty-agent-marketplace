@@ -658,15 +658,82 @@ def parse_models(src, path):
                             joins[model].append((tgt, where))
     return var_name, var_kind, joins, has_pk, view_bases
 
+MODEL_BUILDERS = {"semantic_model", "semantic_view"}
+
+
+def _chain_root_call(node, bound=None):
+    """Name of the call a method chain starts from (`a(...).b().c()` -> "a").
+
+    A chain rooted at a plain name resolves through `bound` (name -> root call
+    of the value last assigned to it), so `m = semantic_model(...)` followed by
+    `m.agent_instructions(...)` still roots at `semantic_model`.
+    """
+    while isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        node = node.func.value
+    if isinstance(node, ast.Name) and bound is not None:
+        return bound.get(node.id)
+    return call_name(node)
+
+
+def _bound_roots(tree):
+    """Plain-name assignments mapped to the root call of their value."""
+    bound = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 \
+                and isinstance(node.targets[0], ast.Name):
+            bound[node.targets[0].id] = _chain_root_call(node.value, bound)
+    return bound
+
+
+def semantic_tools_problems(tree):
+    """Why a spec's `.semantic_tools(...)` cannot stay, as messages; empty when it can.
+
+    The desktop never runs the RPC port `.semantic_tools()` adds. The spec API
+    stores the data product's own `agent_instructions(...)` and
+    `verified_query(...)` in that port's config, and the desktop semantic child
+    serves them from there. So the call is allowed only as that carrier, with
+    the DuckDB backend the desktop queries; anywhere else it is a port nothing
+    serves.
+    """
+    tools = [n for n in ast.walk(tree)
+             if isinstance(n, ast.Call) and call_name(n) == "semantic_tools"]
+    if not tools:
+        return []
+    bound = _bound_roots(tree)
+    guidance = any(
+        isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+        and n.func.attr in ("agent_instructions", "verified_query")
+        and _chain_root_call(n.func.value, bound) not in MODEL_BUILDERS
+        for n in ast.walk(tree))
+    if not guidance:
+        return [".semantic_tools(...) is forbidden on desktop unless the data "
+                "product declares .agent_instructions(...) or "
+                ".verified_query(...); the desktop serves the semantic tools "
+                "without it"]
+    problems = []
+    for call in tools:
+        kwargs = {k.arg: literal_str(k.value) for k in call.keywords}
+        service = (literal_str(call.args[0]) if call.args
+                   else kwargs.get("service"))
+        extra = (len(call.args) > 1 or len(call.args) + len(kwargs) != 2
+                 or set(kwargs) - {"service", "backend"})
+        if extra or service != "duckdb" or kwargs.get("backend") != "duckdb":
+            problems.append(
+                ".semantic_tools(...) on desktop must be exactly "
+                ".semantic_tools(\"duckdb\", backend=\"duckdb\"), got "
+                f"service={service!r}, backend={kwargs.get('backend')!r}"
+                + (", plus other arguments" if extra else ""))
+    return problems
+
+
 def parse_spec(src, path, var_name, var_kind):
     """-> set of promised model names"""
     tree = ast.parse(src, path)
     promised, modelled, saw = set(), set(), {"data_product": False,
                                              "script": False, "compute": False,
                                              "secrets": False, "port": False}
-    if ".semantic_tools(" in src:
-        bad("struct.semantic_tools_forbidden",
-            f"{path}: .semantic_tools(...) is forbidden on desktop", path)
+    for msg in semantic_tools_problems(tree):
+        bad("struct.semantic_tools_forbidden", f"{path}: {msg}", path)
 
     # A custom contract's verifier is also a script(...).compute(...), so the
     # transform's rules cannot be applied to every script call in the file. Mark
