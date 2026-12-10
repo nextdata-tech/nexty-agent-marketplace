@@ -1,6 +1,6 @@
 ---
 name: nxd-render-static-artifact
-description: Render one published NXD data-product release as a self-contained, offline HTML artifact. Use when the user asks to show, document, inspect, share, or create a static page for a published local data product or release. Read only the verified release catalog documents — through native MCP resource operations, or, when the client exposes no resource primitives, through the read-only list_data_product_resources / read_data_product_resource bridge tools. Never start a product, mint credentials, query rows, or substitute a partial catalog response.
+description: Render one published NXD data-product release as a self-contained, offline HTML artifact. Use when the user asks for a file or page of a published local data product or release to keep, share, print, document, or open elsewhere. Read only the verified release catalog documents — through native MCP resource operations, or, when the client exposes no resource primitives, through the read-only list_data_product_resources / read_data_product_resource bridge tools. Never start a product, mint credentials, query rows, or substitute a partial catalog response.
 allowed-tools:
   - Bash
   - Read
@@ -10,10 +10,12 @@ allowed-tools:
   - Grep
 metadata:
   author: nextdata
-  version: 0.80.3
+  version: 0.82.0
 ---
 
 # nxd-render-static-artifact
+
+Where `inline_cards.client_supported` is true and `show_data_product` is offered, a request to see, show or inspect the product is answered with the card, not this file (see "Show the product inline").
 
 Create exactly one release-scoped, self-contained offline HTML file. The file
 describes what that release declares; it is not a catalog, a live dashboard, a
@@ -181,26 +183,32 @@ failure remove/leave only the temp file per the host's safe cleanup semantics;
 never replace an existing release artifact with partial output.
 
 After a same-workflow rebuild, discard cached resource URIs and the prior
-current-file assumption. The old file is historical; render the new sequence
+current-file assumption. The old file is historical; on the static-page branch, render the new sequence
 before describing or querying the rebuilt product.
 
 ## Show the product inline
 
-When the user asks to *see* a published product, after the artifact has landed,
-call the `nxd-desktop` tool `show_data_product` with the workflow id. If the
-server does not offer it (an older supervisor), skip this step; the artifact
-file is the deliverable. The tool reads only the same sealed release documents
+Where `get_workflow_capabilities` reports `inline_cards.client_supported: true`
+and the server offers `show_data_product`, the card replaces the page: call it
+with the workflow id after each publication or resume, and write the HTML only
+when the user asks for a file or page to keep, share, print or open elsewhere
+or when the tool refuses (report the refusal, then render the page).
+Otherwise (`false`, absent on an older supervisor, or the tool not offered), the
+artifact file is the deliverable, and when the user asks to *see* a published
+product, call `show_data_product` after the artifact has landed if it is offered.
+
+The tool reads only the same sealed release documents
 plus the supervisor's own run and serve state; it never starts, resumes or
 serves anything, mints credentials or queries rows. Hosts that support MCP Apps
 may render an inline card; the model cannot see it. Describe the card only
-through the tool's text result, alongside the usual artifact status, path and
-publish sequence, and **never claim the card rendered**: say it was requested
+through the tool's text result, alongside the artifact status, path and
+publish sequence when a file was written, and **never claim the card rendered**: say it was requested
 and that a host without MCP App support shows the text alone. The release
 records declared promises but no verdicts and no access policy, so do not
 describe a promise as passing. A `workflow_not_found` refusal means nothing is
 published under that id: call `list_data_products` only to resolve the workflow
-id, never to supply artifact content. The inline card never replaces the
-artifact file.
+id, never to supply artifact content. After any refusal, render the page as the
+fallback (it reports its own failure if nothing is published). A refusal never leaves the user without the release.
 
 ## Reference artifacts
 

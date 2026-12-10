@@ -553,7 +553,8 @@ before the first prepare and write it as a Decision:
   flat cursor write the kernel drops, an `"append"` without a working cursor
   (re-lands rows), and `"replace"` with only the delta (empties the table). The
   fix is in the transform, never a retry.
-- **There is no cron on the desktop runtime.** Runs happen because the user asks for one. Do
+- **There is no cron in a generated closure.** Runs happen because the user
+  asks for one (see [Do NOT](#do-not) on `.when(...)`). Do
   not write guidance or comments in terms of "each scheduled run" or "nightly" —
   the correct framing is "the next run", whenever that is. A refresh is a run
   like any other, and it will read the cursor.

@@ -29,9 +29,10 @@ smallest path that can give an honest answer:
 | Situation | Route |
 |---|---|
 | **Explicit deployed/platform product** — the user names a remote DP, cluster, or platform endpoint | Hand off to `nxd-query-data-product`. Do not create a local replacement. |
-| **Existing local product with endpoint/token but no workflow id** | Explicit query-only exception: state that the static artifact is unavailable, then call `describe_models` and answer through `run_semantic_query`. |
-| **Existing local product, but no endpoint/token** — the typical new session, since the bearer is per-session and never persisted | **Reattach, don't rebuild.** Use `list_data_products` for discovery only (if it carries `update.status: available`, apply the [update notice rule](workflow-v2.md#gate-on-the-connected-capability)), then `resume_data_product`, render the release with `nxd-render-static-artifact`, then describe/query. A fresh endpoint and bearer arrive in seconds with no regeneration. If the published artifact is genuinely gone, reconstruct only through `get_workflow_capabilities` → `prepare_workflow` → the returned `advance_workflow` actions. |
-| **Endpoint + bearer + workflow** | Render the pinned static artifact first, then describe/query. The artifact is release-scoped and does not consume the bearer. |
+| **Existing local product with endpoint/token but no workflow id** | Explicit query-only exception: state that the release page is unavailable (an inline card needs a workflow id too), then call `describe_models` and answer through `run_semantic_query`. |
+| **Existing local product, but no endpoint/token** — the typical new session, since the bearer is per-session and never persisted | **Reattach, don't rebuild.** Use `list_data_products` for discovery only (if it carries `update.status: available`, apply the [update notice rule](workflow-v2.md#gate-on-the-connected-capability)), then `resume_data_product`, show the release (Step 4a: inline card, or `nxd-render-static-artifact`), then describe/query. A fresh endpoint and bearer arrive in seconds with no regeneration. If the published artifact is genuinely gone, reconstruct only through `get_workflow_capabilities` → `prepare_workflow` → the returned `advance_workflow` actions. |
+| **Endpoint + bearer + workflow** | Show the release first (Step 4a: inline card, or the pinned static artifact), then describe/query. Neither consumes the bearer. |
+| **Run a built product again as it is, keep it running, stop it, or list running products** | Follow [running-products.md](running-products.md): `list_data_products` for `run_state`, then `run_data_product` or `stop_data_product`, and tell the user once when a product keeps running in the background after the chat closes. A refresh with new source data or a change to the product is not this route: follow [Refresh in place](workflow-v2.md#refresh-in-place). |
 | **Share / hand off a product** — the user wants to give it to another person or machine | Call `mcp__nxd-desktop__export_data_product` with the same `definition` path used to build it. Read-only and on demand — not part of the build/query loop. It zips the closure, strips credentials fail-closed, and emits a guided `IMPORT.md` for the recipient to reconstruct through workflow-v2. Full playbook: [handoff-export.md](handoff-export.md). |
 | **In-scope source data** — attached/exported CSVs, another local file (JSON/JSONL/Parquet), a connected workspace folder, pasted tabular data, a spreadsheet, an accessible live database connection, or an off-mesh REST API the user describes | Preserve the source, infer a model, generate a local closure when no suitable local product exists, then answer through the supervisor. A file source is copied unchanged by default; the only exception is a declared, verified projection that removes personal-data columns the approved blueprint does not need and records the dropped columns, reasons, and both digests. Tell the user what was omitted without echoing its values. For a database or API source, pass only nonsecret topology (host/URL, table/endpoint list) to generation. When the live Desktop advertises native infra-profile entry, collect runtime credential fields through its masked prompt and attach the returned opaque reference; stored credentials remain unverified until an admitted source fetch succeeds. Never pass a credential value through chat or modify a supplied original. |
 | **No product and no source** | Ask one concise question naming the missing thing: the local data file/folder or an existing product to query. Do not manufacture a dataset, create a throwaway database, or probe Cowork uploads/workspaces with Bash in hope of finding one. |
@@ -53,8 +54,8 @@ downstream steps that depend on it to re-run:
 gather (1)  → infer (2)      (questions + source shape drive the model)
 infer (2)   → generate (3)   (the semantic model is placed into the closure)
 generate(3) → build (4)      (the closure is the --definition the supervisor pins)
-build/resume → artifact (4a) (the pinned release is rendered once, offline)
-artifact(4a) → describe/query(5) (release page precedes query vocabulary)
+build/resume → release (4a)  (inline card, or the pinned release rendered once, offline)
+release(4a) → describe/query(5) (a rendered page precedes query vocabulary; the card path does not gate it)
 query (5)   → refine (6)     (a wrong answer routes back to 2/3 or stays in 5)
 ```
 
@@ -68,7 +69,7 @@ doing so:
   re-runs Steps 2/3 → 4 → 4a → 5 with the **same** workflow id.
 
 After any same-workflow reconstruction discard cached resource URIs and the former
-current artifact file, render the new publish sequence in Step 4a, then
+current artifact file, show the new release in Step 4a (a new card, or the new publish sequence rendered), then
 re-`describe_models` before mapping again — never map against a remembered catalog.
 
 ## Bounded-loop caps
