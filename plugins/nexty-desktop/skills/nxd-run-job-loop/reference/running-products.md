@@ -56,8 +56,10 @@ their product name and status, never by internal ids alone.
 2. Read `list_data_products` again for that product's `run_state`:
    - A product without a schedule runs once: `starting`, then `running`, then
      `idle` with `last_run.outcome: published` (or `failed` with the reason).
-   - A product built with a schedule is kept running: its status settles to
-     `background`. It runs whenever its schedule fires, not now.
+   - A product built with a schedule, or with a trigger on another product it
+     reads, is kept running: its status settles to `background`. It runs
+     whenever its schedule or trigger fires, not now. For two chained
+     products, start both: the downstream only refreshes while it is running.
      `run_data_product` only honours a schedule the product was built with: it
      never adds one. A product built without one runs once, and giving it a
      schedule is a change to the product, not a run request.

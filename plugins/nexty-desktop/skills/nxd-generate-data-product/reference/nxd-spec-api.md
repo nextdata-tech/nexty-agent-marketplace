@@ -300,9 +300,12 @@ product surface gains a first-class supported aggregation.
     returns), not a bare function.
   - **`.output(output_spec)`** — takes a `DataProductOutputSpec` (what
     `data_product_output()` returns).
-  - **No `.semantic_tools(...)`** on desktop — it exists on `DataProductSpec`
-    but wires a k8s RPC port; see the Invariants section elsewhere in this
-    skill for why it's wrong here.
+  - **No `.semantic_tools(...)`** on desktop, except as
+    `.semantic_tools("duckdb", backend="duckdb")` when the data product
+    declares `.agent_instructions(...)` or `.verified_query(...)`: it wires an
+    RPC port the desktop never runs, but that port's config carries the
+    data-product guidance the semantic child serves. See the Invariants section
+    elsewhere in this skill.
 - **`script(path) -> UserCodeSpec`** — one file, the transform entrypoint.
   - **`.compute(url, alias=None)`** — binds the compute service (`url` is the
     infra-profile service reference, e.g.
@@ -310,6 +313,17 @@ product surface gains a first-class supported aggregation.
   - **`.secrets(urls: list[str])`** — one infra-profile service reference per
     source instance; **replaces** any prior call rather than accumulating —
     always pass the complete list in one call.
+  - **`.when(condition, startup=None)`** — when the transform runs, from
+    `nxd.spec.conditions`: `scheduled("<cron>", tz=None)`, `updated("<input name>")`,
+    `on_started()`, `any_of(...)`, `all_of(...)`. A later call replaces an
+    earlier one. `startup=True` adds "or when it starts" and belongs with
+    `scheduled(...)`. There is no `.schedule(...)` method. Desktop usage:
+    [local-upstream-products.md](local-upstream-products.md#running-on-a-schedule-or-on-the-upstreams-publish).
+- **`data_product_input() -> DataProductInputSpec`** — an input that reads
+  another data product, passed to `data_product(...).input("<input name>", ...)`.
+  - **`.source(url)`** — the upstream's output port. On Desktop:
+    `https://example.com/data-product/desktop-local/<upstream name>#/output/port/duckdb`.
+    See [local-upstream-products.md](local-upstream-products.md#the-spec).
 - **`data_product_output() -> DataProductOutputSpec`**
   - **`.port(name, port_spec)`** — `port_spec` comes from `storage(...)`;
     raises if `name` is already registered on this output.

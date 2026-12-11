@@ -658,15 +658,82 @@ def parse_models(src, path):
                             joins[model].append((tgt, where))
     return var_name, var_kind, joins, has_pk, view_bases
 
+MODEL_BUILDERS = {"semantic_model", "semantic_view"}
+
+
+def _chain_root_call(node, bound=None):
+    """Name of the call a method chain starts from (`a(...).b().c()` -> "a").
+
+    A chain rooted at a plain name resolves through `bound` (name -> root call
+    of the value last assigned to it), so `m = semantic_model(...)` followed by
+    `m.agent_instructions(...)` still roots at `semantic_model`.
+    """
+    while isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        node = node.func.value
+    if isinstance(node, ast.Name) and bound is not None:
+        return bound.get(node.id)
+    return call_name(node)
+
+
+def _bound_roots(tree):
+    """Plain-name assignments mapped to the root call of their value."""
+    bound = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 \
+                and isinstance(node.targets[0], ast.Name):
+            bound[node.targets[0].id] = _chain_root_call(node.value, bound)
+    return bound
+
+
+def semantic_tools_problems(tree):
+    """Why a spec's `.semantic_tools(...)` cannot stay, as messages; empty when it can.
+
+    The desktop never runs the RPC port `.semantic_tools()` adds. The spec API
+    stores the data product's own `agent_instructions(...)` and
+    `verified_query(...)` in that port's config, and the desktop semantic child
+    serves them from there. So the call is allowed only as that carrier, with
+    the DuckDB backend the desktop queries; anywhere else it is a port nothing
+    serves.
+    """
+    tools = [n for n in ast.walk(tree)
+             if isinstance(n, ast.Call) and call_name(n) == "semantic_tools"]
+    if not tools:
+        return []
+    bound = _bound_roots(tree)
+    guidance = any(
+        isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+        and n.func.attr in ("agent_instructions", "verified_query")
+        and _chain_root_call(n.func.value, bound) not in MODEL_BUILDERS
+        for n in ast.walk(tree))
+    if not guidance:
+        return [".semantic_tools(...) is forbidden on desktop unless the data "
+                "product declares .agent_instructions(...) or "
+                ".verified_query(...); the desktop serves the semantic tools "
+                "without it"]
+    problems = []
+    for call in tools:
+        kwargs = {k.arg: literal_str(k.value) for k in call.keywords}
+        service = (literal_str(call.args[0]) if call.args
+                   else kwargs.get("service"))
+        extra = (len(call.args) > 1 or len(call.args) + len(kwargs) != 2
+                 or set(kwargs) - {"service", "backend"})
+        if extra or service != "duckdb" or kwargs.get("backend") != "duckdb":
+            problems.append(
+                ".semantic_tools(...) on desktop must be exactly "
+                ".semantic_tools(\"duckdb\", backend=\"duckdb\"), got "
+                f"service={service!r}, backend={kwargs.get('backend')!r}"
+                + (", plus other arguments" if extra else ""))
+    return problems
+
+
 def parse_spec(src, path, var_name, var_kind):
     """-> set of promised model names"""
     tree = ast.parse(src, path)
     promised, modelled, saw = set(), set(), {"data_product": False,
                                              "script": False, "compute": False,
                                              "secrets": False, "port": False}
-    if ".semantic_tools(" in src:
-        bad("struct.semantic_tools_forbidden",
-            f"{path}: .semantic_tools(...) is forbidden on desktop", path)
+    for msg in semantic_tools_problems(tree):
+        bad("struct.semantic_tools_forbidden", f"{path}: {msg}", path)
 
     # A custom contract's verifier is also a script(...).compute(...), so the
     # transform's rules cannot be applied to every script call in the file. Mark
@@ -2041,6 +2108,48 @@ except (TypeError, ValueError) as exc:
          "transform/main.py", tb=traceback.format_exc())
     fail_b()
 
+def upstream_inputs(spec_text):
+    """Input names bound to another local data product via data_product_input().
+
+    The kernel hands the transform one DuckDbOutput per such input, pointing at
+    the upstream release the run is pinned to. The offline dry run has no
+    published upstream to point it at, so these names make Phase B not runnable
+    rather than a transform fault.
+    """
+    try:
+        tree = ast.parse(spec_text, "spec.py")
+    except SyntaxError:
+        return set()
+    # A binding may be assigned to a module-level name first and passed as
+    # `.input("x", _upstream)`; follow that one level, as the Phase C rule's
+    # scan of every `.source(...)` call effectively does.
+    assigned = {t.id: st.value for st in tree.body if isinstance(st, ast.Assign)
+                for t in st.targets if isinstance(t, ast.Name)}
+    names = set()
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and call_name(node) == "input"
+                and len(node.args) >= 2):
+            continue
+        name, binding = literal_str(node.args[0]), node.args[1]
+        if isinstance(binding, ast.Name):
+            binding = assigned.get(binding.id)
+        while isinstance(binding, ast.Call):
+            if call_name(binding) == "data_product_input":
+                if name:
+                    names.add(name.replace("-", "_"))
+                break
+            binding = (binding.func.value
+                       if isinstance(binding.func, ast.Attribute) else None)
+    return names
+
+
+try:
+    upstream_params = sorted(
+        upstream_inputs(spec_src) & set(inspect.signature(ingest).parameters))
+except (TypeError, ValueError):
+    upstream_params = []
+
+
 def _real_directory(path: Path) -> bool:
     try:
         return stat.S_ISDIR(path.lstat().st_mode)
@@ -2207,6 +2316,8 @@ out = DuckDbOutput(path=str(run / "data.duckdb"), schema="main",
 # losing them silently to an expected KeyError is how a missing contract wiring
 # or a hardcoded policy value reaches a build.
 dry_run_runnable = True
+# Why the dry run could not execute, for the Phase B summary line.
+dry_run_blocker = ""
 dry_run_secrets = (
     {"csv_source": str(Path("data").resolve())}
     if Path("data").is_dir() else {}
@@ -2215,10 +2326,25 @@ dry_run_secrets = (
 
 def run_transform(state=None):
     """Execute one transform invocation with the same argument boundary."""
-    global dry_run_runnable
+    global dry_run_runnable, dry_run_blocker
     state_kwargs = {}
     if state is not None:
         state_kwargs["transform_state"] = state
+    if upstream_params:
+        dry_run_runnable = False
+        dry_run_blocker = (f"this closure reads the upstream data product "
+                           f"input(s) {upstream_params}, which have no published "
+                           f"release offline")
+        diag("s2_transform", "runtime.dry_run_not_runnable",
+             f"the dry run could not execute: the transform reads the upstream "
+             f"data product input(s) {upstream_params}, and the offline harness "
+             f"has no published upstream release to hand it. Phase B is NOT "
+             f"RUNNABLE here and reports nothing about the transform - verify it "
+             f"with check_data_product once the upstream is published. Phases C, "
+             f"D and E still run below.",
+             path=cpath("transform/main.py"),
+             evidence={"upstream_inputs": upstream_params})
+        return
     try:
         ingest(duckdb=out, secrets=dry_run_secrets, **state_kwargs)
     except KeyError as exc:
@@ -2228,6 +2354,8 @@ def run_transform(state=None):
                  "transform/main.py", tb=traceback.format_exc())
         else:
             dry_run_runnable = False
+            dry_run_blocker = ("this closure needs a credential the offline "
+                               "harness cannot supply")
             diag("s2_transform", "runtime.dry_run_not_runnable",
                  f"the dry run could not execute: this closure declares "
                  f"{sorted(declared_sources) or ['a network source']} and reads "
@@ -2409,8 +2537,7 @@ if dry_run_runnable and uses_transform_state:
 if not dry_run_runnable:
     close_stage("s2_transform", "skipped",
                 reason="dry_run_not_runnable", unverified=len(unverified))
-    say(f"phase B NOT RUNNABLE — this closure needs a credential the offline "
-        f"harness cannot supply, so the transform was never executed and "
+    say(f"phase B NOT RUNNABLE — {dry_run_blocker}, so the transform was never executed and "
         f"nothing below is evidence about it. models.py/spec.py were still "
         f"checked STRUCTURALLY; {len(unverified)} unverified entries listed "
         f"above. Verify the transform with check_data_product. Continuing to "
@@ -3492,8 +3619,19 @@ if _spec_tree is not None:
     CSV_SERVICE = "/infra-profile/desktop-local#/services/csv-source"
     inputs = [n for n in ast.walk(_spec_tree)
               if isinstance(n, ast.Call) and call_name(n) == "source_aligned_input"]
+    def _reads_data_product(call):
+        # `.source(...)` on a data_product_input() names another data product,
+        # not a CSV service; the supervisor binds it to that product's release.
+        node = call.func.value if isinstance(call.func, ast.Attribute) else None
+        while isinstance(node, ast.Call):
+            if call_name(node) == "data_product_input":
+                return True
+            node = node.func.value if isinstance(node.func, ast.Attribute) else None
+        return False
+
     sources = [n for n in ast.walk(_spec_tree)
-               if isinstance(n, ast.Call) and call_name(n) == "source"]
+               if isinstance(n, ast.Call) and call_name(n) == "source"
+               and not _reads_data_product(n)]
     csv_literals = {t.id for st in ast.walk(_spec_tree)
                     if isinstance(st, ast.Assign)
                     and literal_str(st.value) == CSV_SERVICE

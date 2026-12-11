@@ -230,6 +230,11 @@ The transform explicitly uses one host-owned trigger:
 )
 ```
 
+When the approved plan asks for a schedule or a refresh on an upstream
+product's publish, use that condition in place of `simple_sensor(...)`, as
+[local-upstream-products.md](local-upstream-products.md#running-on-a-schedule-or-on-the-upstreams-publish)
+shows. Do not write both: a condition always replaces the sensor.
+
 Attach an input expectation to the declared source-aligned CSV input before
 the transform. Attach an output promise to the DuckDB output after the
 transform, while keeping its schema promise:
