@@ -553,10 +553,12 @@ before the first prepare and write it as a Decision:
   flat cursor write the kernel drops, an `"append"` without a working cursor
   (re-lands rows), and `"replace"` with only the delta (empties the table). The
   fix is in the transform, never a retry.
-- **There is no cron in a generated closure.** Runs happen because the user
-  asks for one (see [Do NOT](#do-not) on `.when(...)`). Do
-  not write guidance or comments in terms of "each scheduled run" or "nightly" —
-  the correct framing is "the next run", whenever that is. A refresh is a run
+- **A run happens when the user asks for one, or when the script's own
+  condition fires.** A closure gets a schedule only when the approved plan asks
+  for one, through the script's schedule condition (see
+  [local-upstream-products.md](local-upstream-products.md#running-on-a-schedule-or-on-the-upstreams-publish)).
+  Even then, write transform comments in terms of "the next run", never
+  "nightly": the transform cannot know what started it. A refresh is a run
   like any other, and it will read the cursor.
 - The kernel-side store differs from the platform (SQLite locally rather than
   Postgres), but the API and the semantics are identical. Nothing in the
@@ -639,9 +641,12 @@ not eligible for incrementality: keep it on full replace and say so.
 
 ## Do NOT
 
-- **Do NOT use `.when(...)` on desktop.** The local Python compute driver
+- **Do NOT use `.when(...)` on a model (`semantic_model(...)`) on desktop.** That form orders models inside one run. The local Python compute driver
   discards the kernel's per-model execution payloads, so a `.when(...)` DAG never
-  dispatches — the models silently never run. Desktop transforms are always a
+  dispatches — the models silently never run. The condition on the script that
+  decides when the whole transform runs (a schedule, or a trigger on another
+  product) is a different thing and is supported:
+  [local-upstream-products.md](local-upstream-products.md#running-on-a-schedule-or-on-the-upstreams-publish). Desktop transforms are always a
   single invocation landing every model. (`generic()` is therefore always
   available on desktop; the inner-orchestration restriction on it cannot arise.)
 - **Do NOT reference `NXD_TRANSFORM_STATE_SIDECAR_PATH`.** It is a Databricks-only

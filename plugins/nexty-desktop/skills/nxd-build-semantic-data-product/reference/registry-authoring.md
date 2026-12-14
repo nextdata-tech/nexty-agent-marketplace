@@ -13,6 +13,7 @@
 - Agent instructions and verified queries
 - Worked example
 - Validation and common mistakes
+- Troubleshooting: `list_models` returns no models
 
 ---
 
@@ -568,3 +569,13 @@ dimension is not propagated to the related metrics.
   `semantic_composition` (see above).
 - Do not use a relationship until foreign-key containment and the target key's
   uniqueness have been validated.
+
+## Troubleshooting: `list_models` returns no models
+
+`.semantic_tools()` only switches the tools on. When no promised model carries
+`dimension()` or `primary_key()`, and no metric view registered with `.model(view)`
+declares a `metric(...)`, the build warns that no model is semantic-queryable, and
+`list_models` returns an empty `models` list with an `error` (code SQ-907) naming the
+missing annotations. Metrics go on the registered view, never on a promised base.
+Treat the warning as a failure: add or correct the annotations, rebuild and relaunch.
+Do not retry the query.
