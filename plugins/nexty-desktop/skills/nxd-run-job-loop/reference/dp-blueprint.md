@@ -93,6 +93,13 @@ The document has exactly these top-level headings, in this order:
 10. **Open Questions** — unresolved questions, their target, and whether they
     block approval or materialization.
 
+A product that should run on its own states when, on one `Runs:` line at the
+top of `## Transform`: a schedule with its cron and timezone (`Runs: every day
+at 06:00, Europe/Madrid`), or a refresh when a named upstream input publishes
+(`Runs: when cleaned_orders publishes`). Leave the line out when the product
+runs only when the user asks; the generator adds a schedule or trigger only
+when this line is in the approved plan.
+
 ### Conventions every plan states
 
 Every plan states these conventions as explicit defaults, the first plan
