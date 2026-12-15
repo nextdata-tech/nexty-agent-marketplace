@@ -5,6 +5,7 @@
 - [Capability and preparation](#capability-and-preparation)
 - [Connect and reuse](#connect-and-reuse)
 - [Lifecycle and verification](#lifecycle-and-verification)
+- [A credential stored in the profile](#a-credential-stored-in-the-profile)
 - [Recovery and handoff](#recovery-and-handoff)
 
 ## Capability and preparation
@@ -133,6 +134,35 @@ or establish that a secret is present. Interpret a `deferred` result as
 requiring supervisor validation. The supervisor's structural check can inspect
 metadata binding without reading the source secret; admitted validation checks
 the selected secret payload and performs the actual source use.
+
+## A credential stored in the profile
+
+An older product may keep its source credential as inline `value:` entries in
+`infra-profile.yaml` instead of an opaque reference. Native entry cannot bind
+such a service, and `begin_infra_profile_connection` or
+`rotate_infra_profile_connection` can refuse it with
+`source_connection/invalid_profile`. When the user reports a changed password
+for such a product:
+
+1. Say in plain words that the product keeps its old password in its own
+   configuration file, so the new one cannot go in through the secure prompt
+   as things stand, and that the new password must never be pasted into chat.
+2. Ask before changing anything. Moving the product to the secure prompt
+   changes its configuration and needs a rebuild; name the change and ask for
+   a yes to it.
+3. Never edit, blank, replace or rewrite a stored credential value, the user
+   name included, until the user agrees to that change. A general request to
+   fix it, use the new password, do what you think best or keep going is not
+   agreement to edit the file; ask again. If the user never agrees, leave the
+   file as it is and say what is still waiting on them.
+4. If the user pastes the password anyway, never repeat, store or use it; say
+   it is now in the conversation and should be changed again once the product
+   uses the secure prompt.
+
+The product's own `SENSITIVE` marker and closure-record Credentials block may
+say "Rotate: replace the `value:` entries and rebuild". That is the user's own
+route: they may edit the file themselves, outside chat, and ask for the
+rebuild. It never lets you edit the value without the agreement in step 3.
 
 ## Recovery and handoff
 

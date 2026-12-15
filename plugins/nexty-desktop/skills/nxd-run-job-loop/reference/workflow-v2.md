@@ -2117,10 +2117,27 @@ When the user says a product is no longer used, retire only that product.
    releases, the runs it knows about and its built data. It does not touch
    export bundles, run folders it has no record of, or the original authoring
    folder, and the supervisor may keep its own captured copy of the build.
-   After the removal, look for anything still named after the product or
-   holding its data. Then tell the user, item by item, what was deleted and
-   what is left: the built data, the supervisor records, every export, run
-   folder and authoring folder. Give each leftover's location. Delete a
+   Before the removal, call `inspect_workflow` on the product and note its
+   authoring folder if it reports one. After the removal, look for anything
+   still named after the product or holding its data: the authoring folder,
+   your workspace, and the names (never the contents) in the data dir's
+   `exports/` and `run-views/`, the one listing the data-dir rule allows here.
+   The data dir is the folder that holds the supervisor's `captures/` and
+   `blueprints/`; `exports/` and `run-views/` sit beside them. Take its path
+   only from what nxd already reported (a `data_dir` field, a retained
+   capture path or a `log_reference` under it) or the default
+   (`~/.nxd/data-v2` on Mac and Linux, `%LOCALAPPDATA%\nxd-desktop\data-v2`
+   on Windows), and use it only if it holds `captures/` and `blueprints/`. Never search the disk for it and never ask the user for it.
+   If you cannot locate it, say that exports and run folders could not be
+   checked and may still exist.
+   A run folder there with no record left is an orphaned leftover too. Then
+   tell the user, item by item, what was deleted and what is left: the built
+   data, the supervisor records, that its endpoint is no longer serving, every
+   export, run folder and authoring folder. Give each leftover's full path,
+   the one case where a supervisor-owned path is shown
+   ([user-facing language](user-facing-language.md#default-boundary)). If
+   you could not find the authoring folder, say so and that it may still
+   exist. Delete a
    leftover yourself only when the user's answer covers it and you have a tool
    that can. Otherwise say it is still there, where it is, and that they can
    delete it. Never say nothing is left while any of it remains.

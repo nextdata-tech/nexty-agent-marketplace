@@ -49,7 +49,10 @@ existing references.
   or credentials. A verified user-facing handle, durable deliverable path, or
   public result/download/source link may be shared when it is needed to use or
   retrieve the user's result. Temporary and supervisor-owned paths stay
-  internal.
+  internal, with one exception: after deleting a product, give the full path
+  of each leftover the user may need to delete themselves (an export, an
+  orphaned run folder, the authoring folder), even under the supervisor's data
+  dir ([retire a product](workflow-v2.md#retire-a-product)).
 - A workflow id is a user-facing handle only when the documented resume flow
   uses it; otherwise treat it as an internal identifier.
 - Engineering tracker references never belong in setup or failure narration,
