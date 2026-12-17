@@ -12,7 +12,7 @@ allowed-tools:
   - AskUserQuestion
 metadata:
   author: nextdata
-  version: 0.84.1
+  version: 0.84.3
 ---
 
 # nxd-build-semantic-data-product skill

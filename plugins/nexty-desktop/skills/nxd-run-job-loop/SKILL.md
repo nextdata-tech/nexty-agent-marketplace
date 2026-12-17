@@ -13,7 +13,7 @@ allowed-tools:
   - Task
 metadata:
   author: nextdata
-  version: 0.84.1
+  version: 0.84.3
 ---
 
 # nxd-run-job-loop skill
