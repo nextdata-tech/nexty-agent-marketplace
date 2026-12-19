@@ -334,7 +334,7 @@ KWARGS = {                      # role builder -> allowed keyword names
     "metric": {"agg", "of", "name", "description", "boolean",
                "extra_dimensions", "column", "filters", "dependencies",
                "time_grain", "non_additive_over", "private", "display_name",
-               "format", "synonyms"},
+               "format", "synonyms", "quality", "quality_reason"},
     "field": {"dtype", "roles", "description", "label", "name"},
     "metric_field": {"dtype", "metric_role", "description", "name"},
 }
