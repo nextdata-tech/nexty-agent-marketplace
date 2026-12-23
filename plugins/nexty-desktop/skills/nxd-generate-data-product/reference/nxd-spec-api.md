@@ -127,11 +127,14 @@ which return an `AttributeSpec` (a full column) already carrying the role blob.
   closed under itself: a tag invented for one collision can land on a real
   column of another model and produce a fresh one (`status` renamed to
   `judgment_status` colliding with an existing `judgment_status`).
-- **`join(to, to_column=None, cardinality=None, to_data_product=None)`** —
+- **`join(to, to_column=None, cardinality=None, to_data_product=None, name=None, description=None)`** —
   `to` is the target model name (positional or keyword). `cardinality`
   defaults to `Cardinality.MANY_TO_ONE` — nearly always leave it unset.
   `to_data_product` is for a cross-DP join edge (mesh only); leave `None` on
-  desktop.
+  desktop. `name` and `description` tell apart two joins between the same two
+  models (a billing and a shipping customer); give both joins a name when a
+  model carries two foreign keys to one target, and leave them unset
+  otherwise.
 
   **`to_column` must cover the target model's `primary_key()`**, not merely a
   column whose values happen to be unique:

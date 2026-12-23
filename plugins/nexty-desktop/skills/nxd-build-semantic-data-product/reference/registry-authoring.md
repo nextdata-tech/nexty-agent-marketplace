@@ -45,8 +45,9 @@ which a consuming agent maps a question to a concept, so a dimension that
 arrives as a bare name gives it nothing to choose on. Declare a role on every
 field **a metric does not already aggregate**, a description for every
 **dimension and metric**, inherited from its field or declared on its role,
-and a `.description(...)` on every `semantic_model`. `primary_key()` and
-`join()` accept no `description` — do not attach one to those roles. A field
+and a `.description(...)` on every `semantic_model`. `primary_key()`
+accepts no `description`, and a `join()` takes a `name` and `description` only when a model
+has two foreign keys to one target; attach none otherwise. A field
 description documents a dimension or metric that inherits it; it does not
 make a column with only a key or join role into a queryable concept.
 
@@ -527,9 +528,10 @@ event_metrics = semantic_view("event_metrics", activity_events).schema(
 )
 ```
 
-Note the primary-key and join fields carry no description — `primary_key()` and
-`join()` have no such parameter, and neither is a concept an agent selects.
-Every dimension and metric field does.
+Note the primary-key field carries no description — `primary_key()` has no such
+parameter and is not a concept an agent selects. A single join to a target needs
+no `name` or `description` either; give both when a model has two foreign keys
+to one target. Every dimension and metric field carries a description.
 
 `event_count` and `unique_actors` can be sliced by `country`; the PII `email`
 dimension is not propagated to the related metrics.

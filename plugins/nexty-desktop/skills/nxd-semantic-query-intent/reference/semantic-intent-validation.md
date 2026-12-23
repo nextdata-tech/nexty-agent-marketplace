@@ -97,6 +97,7 @@ management" → `pums_sp`).
 - **`resolved` in the response.** When present, it lists each name the service
   read differently, as `{requested, resolved, kind, via}` with `via` `case` or
   `synonym`. Check that every `resolved` concept is the one the gate approved.
+  (This `via` is not the `via` selection key, which names a join.)
   When a substitution changes how the answer reads (the user said "active
   patients" and the figure is `pums_sp`), name it in the answer. An absent
   `resolved` means every name was used as written.

@@ -6,7 +6,7 @@ allowed-tools:
   - AskUserQuestion
 metadata:
   author: nextdata
-  version: 0.84.3
+  version: 0.84.5
 ---
 
 # Semantic query intent validation
@@ -65,6 +65,12 @@ The gate validates intent-to-selection mapping before governed execution:
 4. Clarify or abstain when the mapping is ambiguous, likely wrong, unavailable,
    or unreachable. On an ambiguous-name refusal (SQ-108), choose among its
    listed candidates only when the question decides it, else ask; never guess.
+   On an ambiguous-route refusal (SQ-203) that lists named joins, ask the
+   person which one they mean (for example the billing or the shipping
+   customer), then repeat the query with that one name in `via`; never pick a
+   join for them. An SQ-203 that lists no names is the author's to fix, not the
+   caller's: say the product cannot route this combination until its author
+   names the joins, and offer a question that does not combine those models.
    When the response lists `resolved` substitutions, check them against the
    approved concepts and mention one that matters to the answer.
 
