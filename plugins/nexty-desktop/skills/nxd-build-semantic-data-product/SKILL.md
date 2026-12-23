@@ -12,7 +12,7 @@ allowed-tools:
   - AskUserQuestion
 metadata:
   author: nextdata
-  version: 0.84.3
+  version: 0.84.5
 ---
 
 # nxd-build-semantic-data-product skill
@@ -186,8 +186,8 @@ column *could* be; the questions say what it *must* be:
 
 **Every column gets a role, and every dimension and metric role a
 description** — the questions decide which role, not whether to annotate.
-`primary_key()` and `join()` take no `description`; do not infer one for them,
-and never fall back to the enclosing `field()`, which the agent never sees. The
+`primary_key()` takes no `description`, and a `join()` needs a `name` and `description`
+only when a model has two foreign keys to one target; do not infer one otherwise, and never fall back to the enclosing `field()`, which the agent never sees. The
 one exception to the role rule is a column a declared metric already
 aggregates: its meaning travels on the metric. The marker model is exempt
 from the ROLE rule only — it still takes a `.description(...)`. A column with no role produces no metric,
@@ -292,7 +292,7 @@ order_metrics = semantic_view("order_metrics", orders).schema(
 | primary key | `field(<type>(), primary_key(), dimension(name=...), description=...)` — roles compose, and a bare `primary_key()` is not groupable |
 | dimension | `field(<type>(), dimension(name=..., pii=<bool>), description=...)` |
 | metric | define on a `semantic_view(...)` with `metric_field(metric(...), description=...)`; do not add it to a physical base field |
-| join | `field(<type>(), join(to=..., to_column=...))` — no description parameter |
+| join | `field(<type>(), join(to=..., to_column=..., name=..., description=...))` — `name` and `description` are needed only when a model has two foreign keys to one target; give each of the two joins its own |
 | model | `semantic_model(...).description("One row per ...")` |
 
 Emit `primary_key()`; `grain` is deprecated.

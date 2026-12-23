@@ -88,8 +88,8 @@ orders = (
             "customer_id": field(
                 # Matches the customers.customer_id type; join endpoints must agree.
                 string(),
-                # join() has no description parameter — a join is not a concept
-                # an agent selects.
+                # A single join to a target needs no name or description; give
+                # both when a model has two foreign keys to one target.
                 join(to="customers", to_column="customer_id"),
             ),
             # Bare is correct HERE and only here: a declared metric aggregates
