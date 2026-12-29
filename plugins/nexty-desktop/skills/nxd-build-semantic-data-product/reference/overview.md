@@ -117,8 +117,9 @@ traps without banning all cross-model selections.
 
 `list_models` also lists a `semantic_composition` (the model that holds derived
 metrics) beside the physical models. `describe_model` on it returns one metric
-row per derived metric with `aggregation: "derived"`, its `expression`,
-`inputs` and `compatible_dimensions`. A model or metric with a native grain carries
+row per derived metric with `aggregation: "derived"`, its `expression` and
+`inputs`. `compatible_dimensions` is listed once for the model, and on a row
+only when that row's list differs. A model or metric with a native grain carries
 `time_grain` as `{dimension: grain}`.
 
 Every `list_models` row carries `data_product`, the data product that owns the
