@@ -177,6 +177,12 @@ which return an `AttributeSpec` (a full column) already carrying the role blob.
     value; query results are never scaled or rounded, so a `percent` metric
     still returns `0.25`. A bad type, `decimals` or `code`, or a blank
     `display_name`, fails the build; any other key in `format` is ignored.
+  - `using=["ship_to"]` — pins the metric to a named join when its model has
+    two joins to one target. Queries then follow that join without asking, so
+    pin a metric only when its meaning fixes the join ("units shipped" is about
+    the receiving customer) and say so in its description. Leave it off when
+    either join makes sense: the query is refused and the person chooses. A
+    name that is not a join out of the metric's own model fails the build.
   `derived_metric(...)` takes none of these.
 - **`field(dtype, *role_args, roles=None, description=None, label=None, name="")`**
   — builds a base-model column. `role_args` takes `primary_key()` /

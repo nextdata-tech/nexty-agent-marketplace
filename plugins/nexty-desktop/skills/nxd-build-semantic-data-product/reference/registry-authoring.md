@@ -124,6 +124,13 @@ Declare the join on the many-side foreign key. `to` is the one-side model and
 `to_column` is its entity key. Only a validated many-to-one relationship is safe
 for slicing a fact metric by dimensions from the related model.
 
+When a model has two foreign keys to one target, a metric whose meaning fixes the
+join can pin it: `metric(Agg.SUM, of=orders.field("UNITS"), name="units_shipped",
+using=["ship_to"])`. Say which join it follows in the metric's description,
+because the catalog does not list the pin. Leave `using` off when either join
+makes sense, so that a query is refused and the person chooses. Older runtimes
+have no `using` and raise `TypeError`.
+
 ---
 
 ## Metrics on semantic views
