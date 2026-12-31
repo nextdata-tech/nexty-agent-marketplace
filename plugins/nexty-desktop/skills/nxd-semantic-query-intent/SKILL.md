@@ -6,7 +6,7 @@ allowed-tools:
   - AskUserQuestion
 metadata:
   author: nextdata
-  version: 0.84.5
+  version: 0.84.7
 ---
 
 # Semantic query intent validation
@@ -68,7 +68,18 @@ The gate validates intent-to-selection mapping before governed execution:
    On an ambiguous-route refusal (SQ-203) that lists named joins, ask the
    person which one they mean (for example the billing or the shipping
    customer), then repeat the query with that one name in `via`; never pick a
-   join for them. An SQ-203 that lists no names is the author's to fix, not the
+   join for them. A question that already says which join it means ("by the
+   customer who receives the order") has answered: pass that name in `via` on
+   the first query. Do so even when nothing was refused, because a metric whose
+   author pinned it to another join otherwise answers on that join without a
+   warning. This goes further than an older `run_semantic_query` description that says
+   to leave `via` out until a refusal: that advice is for a question that does
+   not say which join it means. When the SQ-203 says a metric is defined on another join than `via`
+   names, tell the person which join defines the metric and what the number
+   would mean instead, and ask. Put the metric in `override_pins` only after
+   they agree to that change; asking for the breakdown is not agreement. Say in
+   the answer that its definition was overridden.
+   An SQ-203 that lists no names is the author's to fix, not the
    caller's: say the product cannot route this combination until its author
    names the joins, and offer a question that does not combine those models.
    When the response lists `resolved` substitutions, check them against the
